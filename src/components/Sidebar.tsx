@@ -1,13 +1,14 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, CalendarCheck, Users, Handshake, Store, Percent, CreditCard, BarChart3, Settings, LogOut, Leaf, Shield } from 'lucide-react';
+import { LayoutDashboard, CalendarCheck, Users, Handshake, Store, Percent, CreditCard, BarChart3, Settings, LogOut, Leaf, Shield, UserCog } from 'lucide-react';
 
 const menuItems = [
   { label: 'Dashboard', icon: LayoutDashboard, href: '/' },
   { label: 'Bookings', icon: CalendarCheck, href: '/bookings' },
   { label: 'Users', icon: Users, href: '/users' },
   { label: 'Partners', icon: Handshake, href: '/partners' },
+  { label: 'Area Managers', icon: UserCog, href: '/managers' },
   { label: 'KYC Verification', icon: Shield, href: '/kyc' },
   { label: 'Lead Partners', icon: Store, href: '/lead-partners' },
   { label: 'Commission', icon: Percent, href: '/commission' },

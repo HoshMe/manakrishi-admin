@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { api } from '@/lib/api';
 
 const roles = ['all', 'farmer', 'operator', 'dealer', 'manager'];
@@ -17,6 +17,7 @@ export default function UsersPage() {
   const [editingRole, setEditingRole] = useState<number | null>(null);
   const [updatingId, setUpdatingId] = useState<number | null>(null);
   const [search, setSearch] = useState('');
+  const [district, setDistrict] = useState('all');
 
   useEffect(() => { fetchUsers(); }, [role]);
 
@@ -27,24 +28,28 @@ export default function UsersPage() {
     setLoading(false);
   };
 
+  const districts = useMemo(() => {
+    const set = new Set(users.map(u => u.district).filter(Boolean));
+    return ['all', ...Array.from(set).sort()];
+  }, [users]);
+
   const filtered = users.filter(u => {
-    if (!search) return true;
     const q = search.toLowerCase();
-    return (
+    const matchSearch = !search || (
       u.first_name?.toLowerCase().includes(q) ||
       u.last_name?.toLowerCase().includes(q) ||
       u.phone?.toLowerCase().includes(q) ||
       u.district?.toLowerCase().includes(q) ||
       u.role?.toLowerCase().includes(q)
     );
+    const matchDistrict = district === 'all' || u.district === district;
+    return matchSearch && matchDistrict;
   });
 
   const handleRoleChange = async (userId: number, newRole: string) => {
     setUpdatingId(userId);
     const res = await api.updateUserRole(userId, newRole);
-    if (res.status === 'updated') {
-      setUsers(users.map(u => u.id === userId ? { ...u, role: newRole } : u));
-    }
+    if (res.status === 'updated') setUsers(users.map(u => u.id === userId ? { ...u, role: newRole } : u));
     setUpdatingId(null);
     setEditingRole(null);
   };
@@ -64,6 +69,13 @@ export default function UsersPage() {
           onChange={e => setSearch(e.target.value)}
           className="flex-1 px-4 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
         />
+        <select
+          value={district}
+          onChange={e => setDistrict(e.target.value)}
+          className="px-4 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
+        >
+          {districts.map(d => <option key={d} value={d}>{d === 'all' ? 'All Districts' : d}</option>)}
+        </select>
       </div>
 
       <div className="flex gap-2 mb-6">
@@ -99,17 +111,11 @@ export default function UsersPage() {
                 <td className="px-6 py-4 text-sm text-gray-600">{u.district || '—'}</td>
                 <td className="px-6 py-4">
                   {editingRole === u.id ? (
-                    <select
-                      defaultValue={u.role}
-                      autoFocus
-                      disabled={updatingId === u.id}
+                    <select defaultValue={u.role} autoFocus disabled={updatingId === u.id}
                       onChange={(e) => handleRoleChange(u.id, e.target.value)}
                       onBlur={() => setEditingRole(null)}
-                      className="px-2 py-1 border border-green-400 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-green-500"
-                    >
-                      {['farmer', 'operator', 'dealer', 'manager'].map(r => (
-                        <option key={r} value={r}>{r}</option>
-                      ))}
+                      className="px-2 py-1 border border-green-400 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-green-500">
+                      {['farmer', 'operator', 'dealer', 'manager'].map(r => <option key={r} value={r}>{r}</option>)}
                     </select>
                   ) : (
                     <span className={`px-2.5 py-1 rounded-full text-xs font-medium capitalize ${roleColors[u.role] || 'bg-gray-50 text-gray-700'}`}>
@@ -119,10 +125,8 @@ export default function UsersPage() {
                 </td>
                 <td className="px-6 py-4 text-sm">{u.is_verified ? <span className="text-green-600">✓ Verified</span> : <span className="text-gray-400">Pending</span>}</td>
                 <td className="px-6 py-4">
-                  <button
-                    onClick={() => setEditingRole(u.id)}
-                    className="text-xs text-blue-600 hover:text-blue-800 font-medium border border-blue-200 px-3 py-1 rounded-lg hover:bg-blue-50 transition-colors"
-                  >
+                  <button onClick={() => setEditingRole(u.id)}
+                    className="text-xs text-blue-600 hover:text-blue-800 font-medium border border-blue-200 px-3 py-1 rounded-lg hover:bg-blue-50 transition-colors">
                     Change Role
                   </button>
                 </td>
