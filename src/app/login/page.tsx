@@ -18,6 +18,7 @@ export default function LoginPage() {
     setLoading(false);
     if (result.error) { setError(result.error); return; }
     api.setToken(result.tokens.access);
+    if (typeof window !== 'undefined') localStorage.setItem('admin_refresh_token', result.tokens.refresh);
     window.location.href = '/';
   };
 

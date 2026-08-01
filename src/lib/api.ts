@@ -31,10 +31,51 @@ class AdminApi {
         headers,
         body: options.body ? JSON.stringify(options.body) : undefined,
       });
+
+      if (res.status === 401) {
+        // Try refresh
+        const refreshToken = typeof window !== 'undefined' ? localStorage.getItem('admin_refresh_token') : null;
+        if (refreshToken) {
+          const refreshed = await this.refreshToken(refreshToken);
+          if (refreshed) {
+            headers['Authorization'] = `Bearer ${refreshed}`;
+            const retryRes = await fetch(`${BASE_URL}${endpoint}`, {
+              ...options,
+              headers,
+              body: options.body ? JSON.stringify(options.body) : undefined,
+            });
+            return retryRes.json();
+          }
+        }
+        // Refresh failed — force logout
+        this.clearToken();
+        if (typeof window !== 'undefined') {
+          localStorage.removeItem('admin_refresh_token');
+          window.location.href = '/login';
+        }
+        return { error: 'Session expired' };
+      }
+
       return res.json();
     } catch (e) {
       return { error: 'Network error', results: [] };
     }
+  }
+
+  async refreshToken(refresh: string): Promise<string | null> {
+    try {
+      const res = await fetch(`${BASE_URL}/auth/token/refresh/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-API-Key': API_KEY },
+        body: JSON.stringify({ refresh }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        this.setToken(data.access);
+        return data.access;
+      }
+    } catch (e) {}
+    return null;
   }
 
   // Auth
