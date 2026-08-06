@@ -112,6 +112,7 @@ class AdminApi {
   // Generic helpers
   get(endpoint: string) { return this.request(endpoint); }
   post(endpoint: string, body: any = {}) { return this.request(endpoint, { method: 'POST', body }); }
+  delete(endpoint: string, body: any = {}) { return this.request(endpoint, { method: 'DELETE', body }); }
 }
 
 export const api = new AdminApi();

@@ -11,7 +11,7 @@ const menuItems = [
   { label: 'Area Managers', icon: UserCog, href: '/managers' },
   { label: 'KYC Verification', icon: Shield, href: '/kyc' },
   { label: 'Lead Partners', icon: Store, href: '/lead-partners' },
-  { label: 'Commission', icon: Percent, href: '/commission' },
+  { label: 'Commission Rules', icon: Percent, href: '/commissions' },
   { label: 'Payments', icon: CreditCard, href: '/payments' },
   { label: 'Reports', icon: BarChart3, href: '/reports' },
   { label: 'Settings', icon: Settings, href: '/settings' },
