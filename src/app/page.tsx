@@ -9,16 +9,20 @@ const COLORS = ['#2E7D32', '#66BB6A', '#FFC107', '#FF7043', '#78909C'];
 export default function DashboardPage() {
   const [stats, setStats] = useState<any>(null);
   const [bookings, setBookings] = useState<any[]>([]);
+  const [machineStats, setMachineStats] = useState<any[]>([]);
 
-  useEffect(() => {
-    fetchData();
-  }, []);
+  useEffect(() => { fetchData(); }, []);
 
   const fetchData = async () => {
     try {
-      const [s, b] = await Promise.all([api.getStats(), api.getBookings('?page_size=5')]);
+      const [s, b, m] = await Promise.all([
+        api.getStats(),
+        api.getBookings('?page_size=5'),
+        api.getMachineStats(),
+      ]);
       setStats(s);
       setBookings(b.results || b || []);
+      setMachineStats(Array.isArray(m) ? m : []);
     } catch (e) {}
   };
 
@@ -105,6 +109,35 @@ export default function DashboardPage() {
           </ResponsiveContainer>
         </div>
       </div>
+
+      {/* Machine Count by District */}
+      {machineStats.length > 0 && (
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-8">
+          <h2 className="text-lg font-semibold text-gray-900 mb-4">🚜 Machines by District</h2>
+          <div className="space-y-4">
+            {machineStats.map((stateEntry: any) => (
+              <div key={stateEntry.state}>
+                <p className="text-xs font-semibold text-gray-400 uppercase mb-2">{stateEntry.state}</p>
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                  {stateEntry.districts.map((d: any) => (
+                    <div key={d.district} className="border border-gray-100 rounded-xl p-3">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-sm font-medium text-gray-800">{d.district}</span>
+                        <span className="text-xs bg-green-50 text-green-700 px-2 py-0.5 rounded-full font-medium">{d.total_machines}</span>
+                      </div>
+                      {d.by_type.map((t: any) => (
+                        <div key={t.type} className="flex justify-between text-xs text-gray-500">
+                          <span>{t.type}</span><span className="font-medium text-gray-700">{t.count}</span>
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Recent Bookings Table */}
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">

@@ -29,22 +29,31 @@ export default function ManagersPage() {
     return matchSearch && matchDistrict;
   });
 
-  // Group by district
+  // Group by state → district
   const grouped = useMemo(() => {
-    const map: Record<string, any[]> = {};
+    const stateMap: Record<string, Record<string, any[]>> = {};
     filtered.forEach(m => {
-      const key = m.district || 'Unassigned';
-      if (!map[key]) map[key] = [];
-      map[key].push(m);
+      const state = m.state || 'Unknown State';
+      const dist = m.district || 'Unassigned';
+      if (!stateMap[state]) stateMap[state] = {};
+      if (!stateMap[state][dist]) stateMap[state][dist] = [];
+      stateMap[state][dist].push(m);
     });
-    return Object.entries(map).sort(([a], [b]) => a.localeCompare(b));
+    // Flatten to [{state, district, members}]
+    const result: { state: string; district: string; members: any[] }[] = [];
+    Object.keys(stateMap).sort().forEach(state => {
+      Object.keys(stateMap[state]).sort().forEach(dist => {
+        result.push({ state, district: dist, members: stateMap[state][dist] });
+      });
+    });
+    return result;
   }, [filtered]);
 
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold text-gray-900">Area Managers</h1>
-        <span className="text-sm text-gray-500">{filtered.length} managers across {grouped.length} districts</span>
+        <span className="text-sm text-gray-500">{filtered.length} managers across {grouped.length} district{grouped.length !== 1 ? 's' : ''}</span>
       </div>
 
       <div className="flex gap-3 mb-6">
@@ -70,10 +79,13 @@ export default function ManagersPage() {
         <div className="text-center py-12 text-gray-400">No area managers found</div>
       ) : (
         <div className="space-y-6">
-          {grouped.map(([districtName, members]) => (
-            <div key={districtName} className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+          {grouped.map(({ state, district: districtName, members }) => (
+            <div key={`${state}-${districtName}`} className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
               <div className="px-6 py-3 bg-green-50 border-b border-green-100 flex items-center justify-between">
-                <span className="text-sm font-semibold text-green-800">{districtName}</span>
+                <div>
+                  <span className="text-sm font-semibold text-green-800">{districtName}</span>
+                  <span className="text-xs text-green-600 ml-2">· {state}</span>
+                </div>
                 <span className="text-xs text-green-600">{members.length} manager{members.length > 1 ? 's' : ''}</span>
               </div>
               <table className="w-full">

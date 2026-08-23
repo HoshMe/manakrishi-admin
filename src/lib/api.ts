@@ -32,7 +32,9 @@ class AdminApi {
         body: options.body ? JSON.stringify(options.body) : undefined,
       });
 
-      if (res.status === 401) {
+      // Login requests deliberately have no token. Return their error payload so the
+      // login page can show invalid-credential feedback instead of reloading itself.
+      if (res.status === 401 && token) {
         // Try refresh
         const refreshToken = typeof window !== 'undefined' ? localStorage.getItem('admin_refresh_token') : null;
         if (refreshToken) {
@@ -108,6 +110,18 @@ class AdminApi {
 
   // User Role
   updateUserRole(userId: number, role: string) { return this.request('/bookings/update-user-role/', { method: 'POST', body: { user_id: userId, role } }); }
+
+  // Assignment
+  getOperatorsForBooking(bookingId: string) { return this.request(`/bookings/operators-for-booking/?booking_id=${bookingId}`); }
+  adminAssignOperator(bookingId: string, operatorId: number) { return this.request('/bookings/admin-assign/', { method: 'POST', body: { booking_id: bookingId, operator_id: operatorId } }); }
+  updateOperatorDistrict(operatorId: number, district: string, state: string) { return this.request('/auth/update-operator-district/', { method: 'POST', body: { operator_id: operatorId, district, state } }); }
+  adminCreateBooking(data: any) { return this.request('/bookings/admin-create/', { method: 'POST', body: data }); }
+  adminUpdateBooking(bookingId: string, data: any) { return this.request('/bookings/admin-update/', { method: 'POST', body: { booking_id: bookingId, ...data } }); }
+  lookupFarmer(phone: string) { return this.request(`/auth/all-users/?role=farmer`).then((r: any) => { const list = Array.isArray(r) ? r : r.results || []; return list.find((u: any) => u.phone === phone) || null; }); }
+
+  // Machines
+  getMachineStats() { return this.request('/auth/machine-stats/'); }
+  getMachines(operatorId?: number) { return this.request(`/auth/machines/${operatorId ? `?operator_id=${operatorId}` : ''}`); }
 
   // Generic helpers
   get(endpoint: string) { return this.request(endpoint); }
