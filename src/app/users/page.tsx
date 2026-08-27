@@ -47,8 +47,8 @@ export default function UsersPage() {
     return matchSearch && matchDistrict;
   });
 
-  const handleRoleChange = async (userId: number) => {
-    if (!pendingRole) return;
+  const handleRoleChange = async (userId: number, currentRole: string) => {
+    if (!pendingRole || pendingRole === currentRole) return;
     setUpdatingId(userId);
     setEditingRole(null);
     const roleToSave = pendingRole;
@@ -125,7 +125,7 @@ export default function UsersPage() {
                   {editingRole === u.id ? (
                     <div className="flex items-center gap-2">
                       <select
-                        value={pendingRole}
+                        value={pendingRole || u.role}
                         autoFocus
                         disabled={updatingId === u.id}
                         onChange={(e) => setPendingRole(e.target.value)}
@@ -134,8 +134,8 @@ export default function UsersPage() {
                         {['farmer', 'operator', 'dealer', 'manager'].map(r => <option key={r} value={r}>{r}</option>)}
                       </select>
                       <button
-                        onClick={() => handleRoleChange(u.id)}
-                        disabled={updatingId === u.id || pendingRole === u.role}
+                        onClick={() => handleRoleChange(u.id, u.role)}
+                        disabled={updatingId === u.id || !pendingRole || pendingRole === u.role}
                         className="text-xs bg-green-600 text-white px-2 py-1 rounded-lg hover:bg-green-700 disabled:opacity-50"
                       >
                         {updatingId === u.id ? '...' : 'Save'}
@@ -155,7 +155,7 @@ export default function UsersPage() {
                 </td>
                 <td className="px-6 py-4 text-sm">{u.is_verified ? <span className="text-green-600">✓ Verified</span> : <span className="text-gray-400">Pending</span>}</td>
                 <td className="px-6 py-4">
-                  <button onClick={() => { setEditingRole(u.id); setPendingRole(u.role); }} disabled={updatingId === u.id}
+                  <button onClick={() => { setEditingRole(u.id); setPendingRole(''); }} disabled={updatingId === u.id}
                     className="text-xs text-blue-600 hover:text-blue-800 font-medium border border-blue-200 px-3 py-1 rounded-lg hover:bg-blue-50 transition-colors">
                     Change Role
                   </button>
