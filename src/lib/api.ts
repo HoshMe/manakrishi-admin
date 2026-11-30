@@ -1,5 +1,5 @@
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://api.manakrishi.in/api';
-const API_KEY = process.env.NEXT_PUBLIC_API_KEY || 'mk-admin-67c30638d2b7b3764d1c42162d7c7930';
+const API_KEY = process.env.NEXT_PUBLIC_API_KEY || '';
 
 class AdminApi {
   private token: string | null = null;
@@ -127,6 +127,131 @@ class AdminApi {
   get(endpoint: string) { return this.request(endpoint); }
   post(endpoint: string, body: any = {}) { return this.request(endpoint, { method: 'POST', body }); }
   delete(endpoint: string, body: any = {}) { return this.request(endpoint, { method: 'DELETE', body }); }
+
+  // Phase 03 — Registration & Role Management
+  getRegistrations(role = '', status = 'submitted') {
+    const p = new URLSearchParams();
+    if (role) p.set('role', role);
+    if (status) p.set('status', status);
+    return this.request(`/v2/auth/admin/registrations/?${p}`);
+  }
+  approveRegistration(role: string, profileId: number, action: string, remarks = '', rejectionReason = '') {
+    return this.request('/v2/auth/admin/registrations/approve/', {
+      method: 'POST',
+      body: { role, profile_id: profileId, action, remarks, rejection_reason: rejectionReason },
+    });
+  }
+  getRoleApplications(status = '') {
+    return this.request(`/v2/auth/admin/roles/applications/${status ? `?status=${status}` : ''}`);
+  }
+  reviewRoleApplication(id: number, action: 'approve' | 'reject', remarks = '', rejectionReason = '') {
+    return this.request('/v2/auth/admin/roles/applications/', {
+      method: 'POST',
+      body: { id, action, remarks, rejection_reason: rejectionReason },
+    });
+  }
+  suspendRole(userId: number, role: string, action: 'suspend' | 'activate', remarks = '') {
+    return this.request('/v2/auth/admin/roles/suspend/', {
+      method: 'POST',
+      body: { user_id: userId, role, action, remarks },
+    });
+  }
+  // Phase 09 — Fulfillment & Dispatch Admin
+  getAdminOrders(params = '') { return this.request(`/v2/admin/orders/${params}`); }
+  getAdminOrderDetail(id: number) { return this.request(`/v2/admin/orders/${id}/`); }
+
+  // Phase 08 — Buyer Marketplace Admin
+  getBuyers(status = '') { return this.request(`/v2/buyer/admin/buyers/${status ? `?status=${status}` : ''}`); }
+  reviewBuyer(buyerId: number, action: string, remarks = '', rejectionReason = '') {
+    return this.request('/v2/buyer/admin/buyers/review/', {
+      method: 'POST',
+      body: { buyer_id: buyerId, action, remarks, rejection_reason: rejectionReason },
+    });
+  }
+  getBuyerRequirements(status = '') { return this.request(`/v2/buyer/requirements/${status ? `?status=${status}` : ''}`); }
+  getFPOOffers(status = '') { return this.request(`/v2/fpo/offers/${status ? `?status=${status}` : ''}`); }
+  getBuyerOrders(status = '') { return this.request(`/v2/buyer/orders/${status ? `?status=${status}` : ''}`); }
+
+  reviewDocument(docId: number, action: string, remarks = '', rejectionReason = '') {
+    return this.request('/v2/auth/documents/review/', {
+      method: 'POST',
+      body: { doc_id: docId, action, remarks, rejection_reason: rejectionReason },
+    });
+  }
+
+  // Phase 11 — Machinery Management
+  getAdminMachines(params = '') { return this.request(`/bookings/admin/machines/${params}`); }
+  updateAdminMachine(id: number, data: any) { return this.request(`/bookings/admin/machines/${id}/`, { method: 'POST', body: data }); }
+
+  // Phase 12 — Admin Dashboard
+  getAdminDashboard() { return this.request('/admin/dashboard/'); }
+  getAdminDashboardTrends(days = 30) { return this.request(`/admin/dashboard/trends/?days=${days}`); }
+  getAdminUsers(params = '') { return this.request(`/admin/users/${params}`); }
+  getAdminUserDetail(id: number) { return this.request(`/admin/users/${id}/`); }
+  toggleUserActive(id: number) { return this.request(`/admin/users/${id}/toggle-active/`, { method: 'POST', body: {} }); }
+  getAdminCollections(params = '') { return this.request(`/admin/collections/${params}`); }
+  getAdminProduce(params = '') { return this.request(`/admin/produce/${params}`); }
+  getAdminInputProducts(params = '') { return this.request(`/admin/products/${params}`); }
+  getAdminFPOs(params = '') { return this.request(`/admin/fpo/${params}`); }
+  getAdminNotifications(params = '') { return this.request(`/admin/notifications/${params}`); }
+  getAdminAuditLogs(params = '') { return this.request(`/admin/audit-logs/${params}`); }
+  getAdminSettings() { return this.request('/admin/settings/'); }
+  updateAdminSettings(data: Record<string, string>) { return this.request('/admin/settings/', { method: 'POST', body: data }); }
+  // Phase 12B — new endpoints
+  getAdminProductOrders(params = '') { return this.request(`/admin/product-orders/${params}`); }
+  toggleProductStatus(id: number, status: string) { return this.request(`/admin/products/${id}/toggle-status/`, { method: 'POST', body: { status } }); }
+  getAdminDealerNetwork(params = '') { return this.request(`/admin/dealer-network/${params}`); }
+  getAdminCollectionDetail(id: number) { return this.request(`/admin/collections/${id}/`); }
+  getAdminFPOHandover(params = '') { return this.request(`/admin/fpo-handover/${params}`); }
+  getAdminInventoryLots(params = '') { return this.request(`/admin/inventory/${params}`); }
+  getAdminDispatchDelivery(params = '') { return this.request(`/admin/dispatch/${params}`); }
+  getAdminMachineBlockedDates(params = '') { return this.request(`/admin/machine-blocked-dates/${params}`); }
+  toggleMachineActive(id: number) { return this.request(`/admin/machines/${id}/toggle-active/`, { method: 'POST', body: {} }); }
+  // Geographic management
+  getAdminStates() { return this.request('/v2/locations/admin/states/'); }
+  createAdminState(data: any) { return this.request('/v2/locations/admin/states/', { method: 'POST', body: data }); }
+  getAdminDistricts(stateId?: number) { return this.request(`/v2/locations/admin/districts/${stateId ? `?state_id=${stateId}` : ''}`); }
+  createAdminDistrict(data: any) { return this.request('/v2/locations/admin/districts/', { method: 'POST', body: data }); }
+  getAdminMandals(districtId?: number) { return this.request(`/v2/locations/admin/mandals/${districtId ? `?district_id=${districtId}` : ''}`); }
+  createAdminMandal(data: any) { return this.request('/v2/locations/admin/mandals/', { method: 'POST', body: data }); }
+  getAdminVillages(mandalId?: number) { return this.request(`/v2/locations/admin/villages/${mandalId ? `?mandal_id=${mandalId}` : ''}`); }
+  createAdminVillage(data: any) { return this.request('/v2/locations/admin/villages/', { method: 'POST', body: data }); }
+
+  // Phase 10B — Commission Engine
+  getFundingRecords() { return this.request('/payments/funding-records/'); }
+  createFundingRecord(data: any) { return this.request('/payments/funding-records/', { method: 'POST', body: data }); }
+  verifyFundingRecord(id: number, action: 'verify' | 'reject') {
+    return this.request(`/payments/funding-records/${id}/verify/`, { method: 'POST', body: { action } });
+  }
+  getCommissionPools() { return this.request('/payments/commission-pools/'); }
+  createCommissionPool(data: any) { return this.request('/payments/commission-pools/', { method: 'POST', body: data }); }
+  approveCommissionPool(id: number, fundingRecordId?: number) {
+    const body: any = {};
+    if (fundingRecordId) body.funding_record_id = fundingRecordId;
+    return this.request(`/payments/commission-pools/${id}/approve/`, { method: 'POST', body });
+  }
+  getCommissionAllocations(params = '') { return this.request(`/payments/commission-allocations/${params}`); }
+  createCommissionAllocation(data: any) { return this.request('/payments/commission-allocations/', { method: 'POST', body: data }); }
+  approveCommissionAllocation(id: number) {
+    return this.request(`/payments/commission-allocations/${id}/approve/`, { method: 'POST', body: {} });
+  }
+  reverseCommissionAllocation(id: number, reason: string) {
+    return this.request(`/payments/commission-allocations/${id}/reverse/`, { method: 'POST', body: { reason } });
+  }
+  getCommissionPayouts() { return this.request('/payments/commission-payouts/'); }
+  createCommissionPayout(allocationId: number) {
+    return this.request('/payments/commission-payouts/', { method: 'POST', body: { allocation_id: allocationId } });
+  }
+  markPayoutPaid(id: number, paymentReference: string) {
+    return this.request(`/payments/commission-payouts/${id}/mark-paid/`, { method: 'POST', body: { payment_reference: paymentReference } });
+  }
+  markPayoutFailed(id: number, failureReason: string) {
+    return this.request(`/payments/commission-payouts/${id}/mark-failed/`, { method: 'POST', body: { failure_reason: failureReason } });
+  }
+  getCommissionReversals() { return this.request('/payments/commission-reversals/'); }
+  getCommissionConfigHistory() { return this.request('/payments/commission-config/history/'); }
+  getMyCommissions() { return this.request('/payments/my-commissions/'); }
+
 }
 
 export const api = new AdminApi();

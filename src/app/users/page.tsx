@@ -17,6 +17,8 @@ export default function UsersPage() {
   const [editingRole, setEditingRole] = useState<number | null>(null);
   const [pendingRole, setPendingRole] = useState<string>('');
   const [updatingId, setUpdatingId] = useState<number | null>(null);
+  const [togglingId, setTogglingId] = useState<number | null>(null);
+  const [errorMsg, setErrorMsg] = useState('');
   const [search, setSearch] = useState('');
   const [district, setDistrict] = useState('all');
 
@@ -24,7 +26,10 @@ export default function UsersPage() {
 
   const fetchUsers = async () => {
     setLoading(true);
-    const data = await api.getUsers(role === 'all' ? '' : role);
+    const params = new URLSearchParams();
+    if (role !== 'all') params.set('role', role);
+    params.set('page_size', '200');
+    const data = await api.getAdminUsers(`?${params}`);
     setUsers(data.results || data || []);
     setLoading(false);
   };
@@ -58,12 +63,21 @@ export default function UsersPage() {
       if (res.status === 'updated') {
         setUsers(prev => prev.map(u => u.id === userId ? { ...u, role: roleToSave } : u));
       } else {
-        alert(res.error || 'Failed to update role');
+        setErrorMsg(res.error || 'Failed to update role');
       }
     } catch (e) {
-      alert('Network error');
+      setErrorMsg('Network error');
     }
     setUpdatingId(null);
+  };
+
+  const toggleActive = async (userId: number, currentActive: boolean) => {
+    setTogglingId(userId);
+    const res = await api.toggleUserActive(userId);
+    if (res.is_active !== undefined) {
+      setUsers(prev => prev.map(u => u.id === userId ? { ...u, is_active: res.is_active } : u));
+    }
+    setTogglingId(null);
   };
 
   return (
@@ -73,6 +87,12 @@ export default function UsersPage() {
         <span className="text-sm text-gray-500">{filtered.length} users</span>
       </div>
 
+      {errorMsg && (
+        <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm flex justify-between items-center">
+          <span>{errorMsg}</span>
+          <button onClick={() => setErrorMsg('')} className="text-red-400 hover:text-red-600 ml-2">✕</button>
+        </div>
+      )}
       <div className="flex gap-3 mb-4">
         <input
           type="text"
@@ -108,6 +128,7 @@ export default function UsersPage() {
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">District</th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Role</th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Verified</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Active</th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
             </tr>
           </thead>
@@ -155,10 +176,21 @@ export default function UsersPage() {
                 </td>
                 <td className="px-6 py-4 text-sm">{u.is_verified ? <span className="text-green-600">✓ Verified</span> : <span className="text-gray-400">Pending</span>}</td>
                 <td className="px-6 py-4">
+                  <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${u.is_active !== false ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                    {u.is_active !== false ? 'Active' : 'Inactive'}
+                  </span>
+                </td>
+                <td className="px-6 py-4">
+                  <div className="flex gap-2">
                   <button onClick={() => { setEditingRole(u.id); setPendingRole(''); }} disabled={updatingId === u.id}
                     className="text-xs text-blue-600 hover:text-blue-800 font-medium border border-blue-200 px-3 py-1 rounded-lg hover:bg-blue-50 transition-colors">
                     Change Role
                   </button>
+                  <button onClick={() => toggleActive(u.id, u.is_active !== false)} disabled={togglingId === u.id}
+                    className={`text-xs px-3 py-1 rounded-lg border font-medium transition-colors ${u.is_active !== false ? 'border-red-200 text-red-600 hover:bg-red-50' : 'border-green-200 text-green-700 hover:bg-green-50'} disabled:opacity-50`}>
+                    {togglingId === u.id ? '...' : u.is_active !== false ? 'Deactivate' : 'Activate'}
+                  </button>
+                  </div>
                 </td>
               </tr>
             ))}

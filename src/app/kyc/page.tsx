@@ -54,6 +54,8 @@ export default function KYCPage() {
   const [loading, setLoading] = useState(true);
   const [reviewing, setReviewing] = useState<number | null>(null);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
+  const [rejectModal, setRejectModal] = useState<{ type: 'kyc' | 'training'; id: number; action: string } | null>(null);
+  const [rejectReason, setRejectReason] = useState('');
 
   useEffect(() => { fetchAll(); }, []);
 
@@ -83,22 +85,46 @@ export default function KYCPage() {
   });
 
   const handleKycReview = async (userId: number, action: 'approve' | 'reject') => {
-    const remarks = action === 'reject' ? prompt('Reason for rejection:') || '' : '';
+    if (action === 'reject') { setRejectModal({ type: 'kyc', id: userId, action }); setRejectReason(''); return; }
     setReviewing(userId);
     try {
-      await apiClient.post('/auth/kyc/review/', { user_id: userId, action, remarks });
+      await apiClient.post('/auth/kyc/review/', { user_id: userId, action, remarks: '' });
       await fetchAll();
-    } catch (e) { alert('Failed to update'); }
+    } catch (e) {}
+    setReviewing(null);
+  };
+
+  const handleKycReviewConfirm = async () => {
+    if (!rejectModal) return;
+    const { id, action } = rejectModal;
+    setRejectModal(null);
+    setReviewing(id);
+    try {
+      await apiClient.post('/auth/kyc/review/', { user_id: id, action, remarks: rejectReason });
+      await fetchAll();
+    } catch (e) {}
     setReviewing(null);
   };
 
   const handleTrainingReview = async (appId: number, action: 'approve' | 'reject' | 'complete') => {
-    const remarks = action === 'reject' ? prompt('Reason for rejection:') || '' : '';
+    if (action === 'reject') { setRejectModal({ type: 'training', id: appId, action }); setRejectReason(''); return; }
     setReviewing(appId);
     try {
-      await apiClient.post('/auth/training/admin/', { id: appId, action, remarks });
+      await apiClient.post('/auth/training/admin/', { id: appId, action, remarks: '' });
       await fetchAll();
-    } catch (e) { alert('Failed to update'); }
+    } catch (e) {}
+    setReviewing(null);
+  };
+
+  const handleTrainingReviewConfirm = async () => {
+    if (!rejectModal) return;
+    const { id, action } = rejectModal;
+    setRejectModal(null);
+    setReviewing(id);
+    try {
+      await apiClient.post('/auth/training/admin/', { id, action, remarks: rejectReason });
+      await fetchAll();
+    } catch (e) {}
     setReviewing(null);
   };
 
@@ -278,6 +304,27 @@ export default function KYCPage() {
             ))}
           </div>
         )
+      )}
+
+      {rejectModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl p-6 w-full max-w-md shadow-xl">
+            <h2 className="text-lg font-bold text-gray-900 mb-4">Rejection Reason</h2>
+            <textarea value={rejectReason} onChange={e => setRejectReason(e.target.value)}
+              rows={3} placeholder="Required" autoFocus
+              className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-400 mb-4" />
+            <div className="flex gap-3">
+              <button
+                onClick={rejectModal.type === 'kyc' ? handleKycReviewConfirm : handleTrainingReviewConfirm}
+                disabled={!rejectReason.trim()}
+                className="flex-1 bg-red-600 text-white py-2 rounded-xl text-sm font-medium disabled:opacity-50">
+                Confirm Rejection
+              </button>
+              <button onClick={() => setRejectModal(null)}
+                className="flex-1 border border-gray-200 text-gray-600 py-2 rounded-xl text-sm">Cancel</button>
+            </div>
+          </div>
+        </div>
       )}
 
       {previewImage && (

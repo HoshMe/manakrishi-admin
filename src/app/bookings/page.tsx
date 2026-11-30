@@ -48,6 +48,7 @@ export default function BookingsPage() {
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
 
+  const [inlineError, setInlineError] = useState('');
   // Price editing
   const [editingPrice, setEditingPrice] = useState<string | null>(null);
   const [priceInput, setPriceInput] = useState('');
@@ -103,14 +104,14 @@ export default function BookingsPage() {
 
   const savePrice = async (bookingId: string) => {
     const price = parseFloat(priceInput);
-    if (!price || price <= 0) { alert('Enter a valid price'); return; }
+    if (!price || price <= 0) { setInlineError('Enter a valid price'); return; }
     setSavingPrice(true);
     const res = await api.post('/bookings/set-price/', { booking_id: bookingId, price });
     if (res.status === 'updated') {
       setBookings(prev => prev.map(b => b.booking_id === bookingId ? { ...b, amount: price } : b));
       setEditingPrice(null);
     } else {
-      alert(res.error || 'Failed to update price');
+      setInlineError(res.error || 'Failed to update price');
     }
     setSavingPrice(false);
   };
@@ -134,7 +135,7 @@ export default function BookingsPage() {
       ));
       setAssignPanel(null);
     } else {
-      alert(res.error || 'Assignment failed');
+      setInlineError(res.error || 'Assignment failed');
     }
     setAssigning(null);
   };
@@ -146,7 +147,7 @@ export default function BookingsPage() {
       setBookings(prev => prev.map(b => b.booking_id === bookingId ? { ...b, status: newStatus, completed_at: res.completed_at } : b));
       if (detailBooking?.booking_id === bookingId) setDetailBooking({ ...detailBooking, status: newStatus });
     } else {
-      alert(res.error || 'Failed to update status');
+      setInlineError(res.error || 'Failed to update status');
     }
     setUpdatingStatus(null);
   };
@@ -239,6 +240,12 @@ export default function BookingsPage() {
           className="flex-1 px-4 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-green-500" />
       </div>
 
+      {inlineError && (
+        <div className="mb-3 p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm flex justify-between items-center">
+          <span>{inlineError}</span>
+          <button onClick={() => setInlineError('')} className="text-red-400 hover:text-red-600 ml-2">✕</button>
+        </div>
+      )}
       <div className="flex gap-2 mb-6 flex-wrap">
         {filters.map((f) => (
           <button key={f} onClick={() => setFilter(f)}

@@ -20,6 +20,7 @@ export default function PartnersPage() {
   const [districtInput, setDistrictInput] = useState('');
   const [stateInput, setStateInput] = useState('');
   const [savingDistrict, setSavingDistrict] = useState(false);
+  const [districtError, setDistrictError] = useState('');
 
   useEffect(() => {
     Promise.all([
@@ -39,8 +40,9 @@ export default function PartnersPage() {
     if (res.status === 'updated') {
       setPartners(prev => prev.map(p => p.id === operatorId ? { ...p, district: res.district, state: res.state } : p));
       setEditingDistrict(null);
+      setDistrictError('');
     } else {
-      alert(res.error || 'Failed to update district');
+      setDistrictError(res.error || 'Failed to update district');
     }
     setSavingDistrict(false);
   };
@@ -123,7 +125,10 @@ export default function PartnersPage() {
                           <input value={stateInput} onChange={e => setStateInput(e.target.value)}
                             placeholder="State"
                             className="px-2 py-1 border border-gray-200 rounded-lg text-xs focus:outline-none w-32" />
-                          <div className="flex gap-1">
+                          {districtError && editingDistrict === p.id && (
+                              <p className="text-xs text-red-600 mb-1">{districtError}</p>
+                            )}
+            <div className="flex gap-1">
                             <button onClick={() => saveDistrict(p.id)} disabled={savingDistrict}
                               className="text-xs bg-green-600 text-white px-2 py-1 rounded-lg disabled:opacity-50">
                               {savingDistrict ? '...' : 'Save'}

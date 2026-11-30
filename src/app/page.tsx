@@ -1,107 +1,122 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { CalendarCheck, IndianRupee, Handshake, Users } from 'lucide-react';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from 'recharts';
+import { Users, CalendarCheck, IndianRupee, Tractor, Package, Sprout, ShieldAlert, Loader2 } from 'lucide-react';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend, BarChart, Bar } from 'recharts';
 import { api } from '@/lib/api';
 
-const COLORS = ['#2E7D32', '#66BB6A', '#FFC107', '#FF7043', '#78909C'];
+const COLORS = ['#2E7D32', '#66BB6A', '#FFC107', '#FF7043', '#78909C', '#42A5F5', '#AB47BC'];
 
 export default function DashboardPage() {
-  const [stats, setStats] = useState<any>(null);
-  const [bookings, setBookings] = useState<any[]>([]);
-  const [machineStats, setMachineStats] = useState<any[]>([]);
+  const [dash, setDash] = useState<any>(null);
+  const [trends, setTrends] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
 
-  useEffect(() => { fetchData(); }, []);
+  useEffect(() => {
+    Promise.all([api.getAdminDashboard(), api.getAdminDashboardTrends(30)])
+      .then(([d, t]) => { setDash(d); setTrends(t); })
+      .finally(() => setLoading(false));
+  }, []);
 
-  const fetchData = async () => {
-    try {
-      const [s, b, m] = await Promise.all([
-        api.getStats(),
-        api.getBookings('?page_size=5'),
-        api.getMachineStats(),
-      ]);
-      setStats(s);
-      setBookings(b.results || b || []);
-      setMachineStats(Array.isArray(m) ? m : []);
-    } catch (e) {}
-  };
-
-  // Chart data
-  const monthlyData = [
-    { month: 'Jan', bookings: 120 },
-    { month: 'Feb', bookings: 180 },
-    { month: 'Mar', bookings: 240 },
-    { month: 'Apr', bookings: 310 },
-    { month: 'May', bookings: 420 },
-    { month: 'Jun', bookings: stats?.total_bookings || 500 },
-  ];
-
-  const serviceData = [
-    { name: 'Drone Spraying', value: 35 },
-    { name: 'Tractor Rental', value: 25 },
-    { name: 'Harvester', value: 18 },
-    { name: 'Rotavator', value: 12 },
-    { name: 'Others', value: 10 },
-  ];
+  if (loading) return (
+    <div className="flex items-center justify-center h-64">
+      <Loader2 className="w-8 h-8 animate-spin text-green-600" />
+    </div>
+  );
 
   const metricCards = [
-    { label: 'Total Bookings', value: stats?.total_bookings || 0, icon: CalendarCheck, color: 'bg-green-50 text-green-700', iconBg: 'bg-green-100' },
-    { label: 'Total Revenue', value: `₹${(stats?.total_revenue || 0).toLocaleString()}`, icon: IndianRupee, color: 'bg-blue-50 text-blue-700', iconBg: 'bg-blue-100' },
-    { label: 'Total Partners', value: stats?.total_partners || 0, icon: Handshake, color: 'bg-amber-50 text-amber-700', iconBg: 'bg-amber-100' },
-    { label: 'Total Farmers', value: stats?.total_farmers || 0, icon: Users, color: 'bg-purple-50 text-purple-700', iconBg: 'bg-purple-100' },
+    { label: 'Total Users', value: dash?.users?.total ?? 0, icon: Users, color: 'text-green-700', bg: 'bg-green-50' },
+    { label: 'Total Revenue', value: `₹${((dash?.payments?.total_revenue ?? 0) / 1000).toFixed(1)}K`, icon: IndianRupee, color: 'text-blue-700', bg: 'bg-blue-50' },
+    { label: 'Active Bookings', value: dash?.machinery?.active_bookings ?? 0, icon: CalendarCheck, color: 'text-amber-700', bg: 'bg-amber-50' },
+    { label: 'Active Machines', value: dash?.machinery?.total_machines ?? 0, icon: Tractor, color: 'text-purple-700', bg: 'bg-purple-50' },
+    { label: 'Active Listings', value: dash?.marketplace?.active_listings ?? 0, icon: Sprout, color: 'text-emerald-700', bg: 'bg-emerald-50' },
+    { label: 'Bulk Orders', value: (dash?.orders?.active ?? 0) + (dash?.orders?.pending ?? 0), icon: Package, color: 'text-orange-700', bg: 'bg-orange-50' },
+    { label: 'Pending KYC', value: dash?.pending?.kyc ?? 0, icon: ShieldAlert, color: 'text-red-700', bg: 'bg-red-50' },
+    { label: 'Pending Payments', value: dash?.payments?.pending ?? 0, icon: IndianRupee, color: 'text-gray-700', bg: 'bg-gray-50' },
   ];
 
-  const statusColor: any = {
-    confirmed: 'bg-green-100 text-green-700',
-    in_progress: 'bg-amber-100 text-amber-700',
-    completed: 'bg-blue-100 text-blue-700',
-    cancelled: 'bg-red-100 text-red-700',
-  };
+  const roleData = (trends?.role_distribution || []).map((r: any) => ({
+    name: r.role, value: r.count,
+  }));
+
+  const userTrend = (trends?.user_registrations || []).filter((_: any, i: number) => i % 3 === 0);
+  const paymentTrend = (trends?.payments || []).filter((_: any, i: number) => i % 3 === 0);
 
   return (
     <div>
       <h1 className="text-2xl font-bold text-gray-900 mb-6">Dashboard</h1>
 
       {/* Metric Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
         {metricCards.map((card) => (
-          <div key={card.label} className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+          <div key={card.label} className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-gray-500">{card.label}</p>
+                <p className="text-xs text-gray-500">{card.label}</p>
                 <p className="text-2xl font-bold text-gray-900 mt-1">{card.value}</p>
               </div>
-              <div className={`w-12 h-12 rounded-xl ${card.iconBg} flex items-center justify-center`}>
-                <card.icon className={`w-6 h-6 ${card.color.split(' ')[1]}`} />
+              <div className={`w-10 h-10 rounded-xl ${card.bg} flex items-center justify-center`}>
+                <card.icon className={`w-5 h-5 ${card.color}`} />
               </div>
             </div>
           </div>
         ))}
       </div>
 
-      {/* Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-        {/* Bookings Over Time */}
+      {/* Pending Alerts */}
+      {(dash?.pending?.registrations > 0 || dash?.pending?.role_applications > 0) && (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+          {dash.pending.registrations > 0 && (
+            <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4 flex items-center gap-3">
+              <ShieldAlert className="w-5 h-5 text-yellow-600 flex-shrink-0" />
+              <div>
+                <p className="text-sm font-medium text-yellow-800">{dash.pending.registrations} Pending Registrations</p>
+                <a href="/registrations" className="text-xs text-yellow-600 hover:underline">Review now →</a>
+              </div>
+            </div>
+          )}
+          {dash.pending.role_applications > 0 && (
+            <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 flex items-center gap-3">
+              <ShieldAlert className="w-5 h-5 text-blue-600 flex-shrink-0" />
+              <div>
+                <p className="text-sm font-medium text-blue-800">{dash.pending.role_applications} Role Applications</p>
+                <a href="/role-applications" className="text-xs text-blue-600 hover:underline">Review now →</a>
+              </div>
+            </div>
+          )}
+          {dash.pending.kyc > 0 && (
+            <div className="bg-red-50 border border-red-200 rounded-xl p-4 flex items-center gap-3">
+              <ShieldAlert className="w-5 h-5 text-red-600 flex-shrink-0" />
+              <div>
+                <p className="text-sm font-medium text-red-800">{dash.pending.kyc} Pending KYC</p>
+                <a href="/kyc" className="text-xs text-red-600 hover:underline">Review now →</a>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Charts Row 1 */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
         <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Bookings Over Time</h2>
-          <ResponsiveContainer width="100%" height={250}>
-            <LineChart data={monthlyData}>
+          <h2 className="text-base font-semibold text-gray-900 mb-4">User Registrations (30 days)</h2>
+          <ResponsiveContainer width="100%" height={220}>
+            <LineChart data={userTrend}>
               <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-              <XAxis dataKey="month" stroke="#9e9e9e" fontSize={12} />
-              <YAxis stroke="#9e9e9e" fontSize={12} />
+              <XAxis dataKey="date" tick={{ fontSize: 10 }} tickFormatter={(v) => v.slice(5)} />
+              <YAxis tick={{ fontSize: 10 }} />
               <Tooltip />
-              <Line type="monotone" dataKey="bookings" stroke="#2E7D32" strokeWidth={3} dot={{ fill: '#2E7D32', r: 5 }} />
+              <Line type="monotone" dataKey="count" stroke="#2E7D32" strokeWidth={2} dot={false} />
             </LineChart>
           </ResponsiveContainer>
         </div>
 
-        {/* Bookings By Service */}
         <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Bookings By Service</h2>
-          <ResponsiveContainer width="100%" height={250}>
+          <h2 className="text-base font-semibold text-gray-900 mb-4">User Distribution by Role</h2>
+          <ResponsiveContainer width="100%" height={220}>
             <PieChart>
-              <Pie data={serviceData} cx="50%" cy="50%" outerRadius={90} dataKey="value" label={({ name, percent }: any) => `${name} ${(percent * 100).toFixed(0)}%`} labelLine={false}>
-                {serviceData.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
+              <Pie data={roleData} cx="50%" cy="50%" outerRadius={80} dataKey="value"
+                label={({ name, percent }: any) => `${name} ${(percent * 100).toFixed(0)}%`} labelLine={false}>
+                {roleData.map((_: any, i: number) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
               </Pie>
               <Legend />
               <Tooltip />
@@ -110,76 +125,58 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Machine Count by District */}
-      {machineStats.length > 0 && (
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-8">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">🚜 Machines by District</h2>
-          <div className="space-y-4">
-            {machineStats.map((stateEntry: any) => (
-              <div key={stateEntry.state}>
-                <p className="text-xs font-semibold text-gray-400 uppercase mb-2">{stateEntry.state}</p>
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-                  {stateEntry.districts.map((d: any) => (
-                    <div key={d.district} className="border border-gray-100 rounded-xl p-3">
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm font-medium text-gray-800">{d.district}</span>
-                        <span className="text-xs bg-green-50 text-green-700 px-2 py-0.5 rounded-full font-medium">{d.total_machines}</span>
-                      </div>
-                      {d.by_type.map((t: any) => (
-                        <div key={t.type} className="flex justify-between text-xs text-gray-500">
-                          <span>{t.type}</span><span className="font-medium text-gray-700">{t.count}</span>
-                        </div>
-                      ))}
-                    </div>
-                  ))}
-                </div>
+      {/* Charts Row 2 */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+        <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+          <h2 className="text-base font-semibold text-gray-900 mb-4">Payment Revenue (30 days)</h2>
+          <ResponsiveContainer width="100%" height={220}>
+            <BarChart data={paymentTrend}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+              <XAxis dataKey="date" tick={{ fontSize: 10 }} tickFormatter={(v) => v.slice(5)} />
+              <YAxis tick={{ fontSize: 10 }} />
+              <Tooltip formatter={(v: any) => `₹${v}`} />
+              <Bar dataKey="amount" fill="#2E7D32" radius={[4, 4, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+
+        <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+          <h2 className="text-base font-semibold text-gray-900 mb-4">Platform Summary</h2>
+          <div className="space-y-3">
+            {[
+              { label: 'Farmers', value: dash?.users?.farmers ?? 0 },
+              { label: 'Village Dealers', value: dash?.users?.dealers ?? 0 },
+              { label: 'FPOs', value: dash?.users?.fpos ?? 0 },
+              { label: 'Bulk Buyers', value: dash?.users?.buyers ?? 0 },
+              { label: 'Operators', value: dash?.users?.operators ?? 0 },
+              { label: 'FPO Inventory (kg)', value: (dash?.marketplace?.fpo_inventory_kg ?? 0).toFixed(0) },
+              { label: 'Completed Orders', value: dash?.orders?.completed ?? 0 },
+              { label: 'Completed Payments', value: dash?.payments?.completed ?? 0 },
+            ].map(({ label, value }) => (
+              <div key={label} className="flex justify-between items-center py-1.5 border-b border-gray-50">
+                <span className="text-sm text-gray-600">{label}</span>
+                <span className="text-sm font-semibold text-gray-900">{value}</span>
               </div>
             ))}
           </div>
         </div>
-      )}
-
-      {/* Recent Bookings Table */}
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-        <div className="p-6 border-b border-gray-100">
-          <h2 className="text-lg font-semibold text-gray-900">Recent Bookings</h2>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead className="bg-gray-50">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Booking ID</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Service</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Farmer</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Location</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Amount</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {bookings.map((b: any) => (
-                <tr key={b.booking_id || b.id} className="hover:bg-gray-50">
-                  <td className="px-6 py-4 text-sm font-medium text-gray-900">{b.booking_id}</td>
-                  <td className="px-6 py-4 text-sm text-gray-600 capitalize">{b.service?.replace(/_/g, ' ')}</td>
-                  <td className="px-6 py-4 text-sm text-gray-600">{b.farmer_detail?.first_name || '-'}</td>
-                  <td className="px-6 py-4 text-sm text-gray-600">{b.location_address || '-'}</td>
-                  <td className="px-6 py-4 text-sm text-gray-600">{b.scheduled_date}</td>
-                  <td className="px-6 py-4 text-sm font-medium text-gray-900">₹{b.amount}</td>
-                  <td className="px-6 py-4">
-                    <span className={`px-2.5 py-1 rounded-full text-xs font-medium capitalize ${statusColor[b.status] || 'bg-gray-100 text-gray-600'}`}>
-                      {b.status?.replace(/_/g, ' ')}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-              {bookings.length === 0 && (
-                <tr><td colSpan={7} className="px-6 py-8 text-center text-gray-400">No bookings yet</td></tr>
-              )}
-            </tbody>
-          </table>
-        </div>
       </div>
+
+      {/* Geographic Distribution */}
+      {trends?.geographic_distribution?.length > 0 && (
+        <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+          <h2 className="text-base font-semibold text-gray-900 mb-4">Top Districts by User Count</h2>
+          <ResponsiveContainer width="100%" height={200}>
+            <BarChart data={trends.geographic_distribution.slice(0, 10)}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+              <XAxis dataKey="district" tick={{ fontSize: 10 }} />
+              <YAxis tick={{ fontSize: 10 }} />
+              <Tooltip />
+              <Bar dataKey="count" fill="#66BB6A" radius={[4, 4, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,18 +1,34 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, CalendarCheck, Users, Handshake, Store, Percent, CreditCard, BarChart3, Settings, LogOut, Leaf, Shield, UserCog } from 'lucide-react';
+import { LayoutDashboard, CalendarCheck, Users, Handshake, Store, Percent, CreditCard, BarChart3, Settings, LogOut, Leaf, Shield, UserCog, ClipboardList, ShieldCheck, ShoppingCart, Truck, Coins, Tractor, MapPin, Sprout, Package, Bell, FileText, Network, Warehouse, ArrowLeftRight } from 'lucide-react';
 
 const menuItems = [
   { label: 'Dashboard', icon: LayoutDashboard, href: '/' },
   { label: 'Bookings', icon: CalendarCheck, href: '/bookings' },
+  { label: 'Machinery', icon: Tractor, href: '/machinery' },
   { label: 'Users', icon: Users, href: '/users' },
+  { label: 'Registrations', icon: ClipboardList, href: '/registrations' },
+  { label: 'Role Applications', icon: ShieldCheck, href: '/role-applications' },
+  { label: 'Buyer Verification', icon: ShoppingCart, href: '/buyers' },
+  { label: 'Purchase Orders', icon: Truck, href: '/orders' },
   { label: 'Partners', icon: Handshake, href: '/partners' },
   { label: 'Area Managers', icon: UserCog, href: '/managers' },
   { label: 'KYC Verification', icon: Shield, href: '/kyc' },
   { label: 'Lead Partners', icon: Store, href: '/lead-partners' },
+  { label: 'Geography', icon: MapPin, href: '/geography' },
+  { label: 'Produce Listings', icon: Sprout, href: '/produce' },
+  { label: 'Collections & FPO', icon: Package, href: '/collections' },
+  { label: 'Dealer Network', icon: Network, href: '/dealer-network' },
+  { label: 'FPO Handover', icon: Warehouse, href: '/fpo-handover' },
+  { label: 'Inventory & Lots', icon: ArrowLeftRight, href: '/inventory' },
+  { label: 'Dispatch & Delivery', icon: Truck, href: '/dispatch' },
   { label: 'Commission Rules', icon: Percent, href: '/commissions' },
+  { label: 'Commission Engine', icon: Coins, href: '/commission-engine' },
+  { label: 'Legacy Commissions', icon: Percent, href: '/commission' },
   { label: 'Payments', icon: CreditCard, href: '/payments' },
+  { label: 'Notifications', icon: Bell, href: '/notifications' },
+  { label: 'Audit Logs', icon: FileText, href: '/audit-logs' },
   { label: 'Reports', icon: BarChart3, href: '/reports' },
   { label: 'Settings', icon: Settings, href: '/settings' },
 ];

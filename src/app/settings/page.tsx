@@ -25,8 +25,31 @@ export default function SettingsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [generalSettings, setGeneralSettings] = useState<Record<string, string>>({});
+  const [editedGeneral, setEditedGeneral] = useState<Record<string, string>>({});
+  const [savingGeneral, setSavingGeneral] = useState(false);
+  const [generalSaved, setGeneralSaved] = useState(false);
 
-  useEffect(() => { fetchPricing(); }, []);
+  useEffect(() => { fetchPricing(); fetchGeneralSettings(); }, []);
+
+  const fetchGeneralSettings = async () => {
+    const data = await api.getAdminSettings();
+    if (!data.error) {
+      setGeneralSettings(data);
+      setEditedGeneral(data);
+    }
+  };
+
+  const handleSaveGeneral = async () => {
+    setSavingGeneral(true);
+    const res = await api.updateAdminSettings(editedGeneral);
+    if (res.status === 'updated') {
+      setGeneralSettings(editedGeneral);
+      setGeneralSaved(true);
+      setTimeout(() => setGeneralSaved(false), 3000);
+    }
+    setSavingGeneral(false);
+  };
 
   const fetchPricing = async () => {
     setLoading(true);
@@ -109,21 +132,30 @@ export default function SettingsPage() {
 
       {/* General Settings */}
       <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 max-w-2xl">
-        <h2 className="text-lg font-semibold text-gray-900 mb-4">General</h2>
-        <div className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Support Phone</label>
-            <input type="text" defaultValue="8886124318" className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-green-500" />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Support Email</label>
-            <input type="email" defaultValue="support@manakrishi.in" className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-green-500" />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Dealer Commission (%)</label>
-            <input type="number" defaultValue="10" className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-green-500" />
-          </div>
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-lg font-semibold text-gray-900">General Settings</h2>
+          {generalSaved && <span className="text-sm text-green-600 font-medium">✓ Saved</span>}
         </div>
+        <div className="space-y-4">
+          {[
+            { key: 'support_phone', label: 'Support Phone', type: 'text' },
+            { key: 'support_email', label: 'Support Email', type: 'email' },
+            { key: 'dealer_commission_percent', label: 'Dealer Commission (%)', type: 'number' },
+            { key: 'platform_name', label: 'Platform Name', type: 'text' },
+            { key: 'max_booking_advance_days', label: 'Max Booking Advance Days', type: 'number' },
+          ].map(({ key, label, type }) => (
+            <div key={key}>
+              <label className="block text-sm font-medium text-gray-700 mb-1">{label}</label>
+              <input type={type} value={editedGeneral[key] || ''}
+                onChange={e => setEditedGeneral({ ...editedGeneral, [key]: e.target.value })}
+                className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-green-500" />
+            </div>
+          ))}
+        </div>
+        <button onClick={handleSaveGeneral} disabled={savingGeneral}
+          className="mt-5 bg-green-700 text-white px-6 py-2.5 rounded-xl font-medium hover:bg-green-800 transition-colors disabled:opacity-50">
+          {savingGeneral ? 'Saving...' : 'Save General Settings'}
+        </button>
       </div>
     </div>
   );
