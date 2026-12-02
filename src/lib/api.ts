@@ -1,6 +1,18 @@
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://api.manakrishi.in/api';
 const API_KEY = process.env.NEXT_PUBLIC_API_KEY || '';
 
+async function safeJson(res: Response): Promise<any> {
+  const ct = res.headers.get('content-type') || '';
+  if (!ct.includes('application/json')) {
+    return { error: `Unexpected response (HTTP ${res.status})`, results: [] };
+  }
+  try {
+    return await res.json();
+  } catch {
+    return { error: `Invalid JSON (HTTP ${res.status})`, results: [] };
+  }
+}
+
 class AdminApi {
   private token: string | null = null;
 
@@ -46,7 +58,7 @@ class AdminApi {
               headers,
               body: options.body ? JSON.stringify(options.body) : undefined,
             });
-            return retryRes.json();
+            return safeJson(retryRes);
           }
         }
         // Refresh failed — force logout
@@ -58,7 +70,7 @@ class AdminApi {
         return { error: 'Session expired' };
       }
 
-      return res.json();
+      return safeJson(res);
     } catch (e) {
       return { error: 'Network error', results: [] };
     }
@@ -72,9 +84,11 @@ class AdminApi {
         body: JSON.stringify({ refresh }),
       });
       if (res.ok) {
-        const data = await res.json();
-        this.setToken(data.access);
-        return data.access;
+        const data = await safeJson(res);
+        if (data.access) {
+          this.setToken(data.access);
+          return data.access;
+        }
       }
     } catch (e) {}
     return null;
