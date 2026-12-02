@@ -31,6 +31,7 @@ interface Buyer {
 export default function BuyersPage() {
   const [buyers, setBuyers] = useState<Buyer[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [statusFilter, setStatusFilter] = useState('submitted');
   const [selected, setSelected] = useState<Buyer | null>(null);
   const [action, setAction] = useState('');
@@ -41,10 +42,17 @@ export default function BuyersPage() {
 
   const load = async () => {
     setLoading(true);
+    setError('');
     try {
       const data = await api.getBuyers(statusFilter);
-      setBuyers(Array.isArray(data) ? data : []);
-    } catch {
+      if (data?.error) {
+        setError(data.error);
+        setBuyers([]);
+      } else {
+        setBuyers(Array.isArray(data) ? data : []);
+      }
+    } catch (e) {
+      setError('Network error');
       setBuyers([]);
     } finally {
       setLoading(false);
@@ -80,6 +88,12 @@ export default function BuyersPage() {
         <h1 className="text-2xl font-bold text-gray-900">Buyer Verification</h1>
       </div>
 
+      {error && (
+        <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm flex justify-between items-center">
+          <span>{error}</span>
+          <button onClick={() => setError('')} className="text-red-400 hover:text-red-600 ml-2">✕</button>
+        </div>
+      )}
       {message && (
         <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">
           {message}

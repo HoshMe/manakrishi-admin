@@ -14,6 +14,7 @@ export default function UsersPage() {
   const [users, setUsers] = useState<any[]>([]);
   const [role, setRole] = useState('all');
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [editingRole, setEditingRole] = useState<number | null>(null);
   const [pendingRole, setPendingRole] = useState<string>('');
   const [updatingId, setUpdatingId] = useState<number | null>(null);
@@ -26,11 +27,17 @@ export default function UsersPage() {
 
   const fetchUsers = async () => {
     setLoading(true);
+    setError('');
     const params = new URLSearchParams();
     if (role !== 'all') params.set('role', role);
     params.set('page_size', '200');
     const data = await api.getAdminUsers(`?${params}`);
-    setUsers(data.results || data || []);
+    if (data?.error) {
+      setError(data.error);
+      setUsers([]);
+    } else {
+      setUsers(Array.isArray(data) ? data : data.results || []);
+    }
     setLoading(false);
   };
 
@@ -87,10 +94,10 @@ export default function UsersPage() {
         <span className="text-sm text-gray-500">{filtered.length} users</span>
       </div>
 
-      {errorMsg && (
+  {error && (
         <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm flex justify-between items-center">
-          <span>{errorMsg}</span>
-          <button onClick={() => setErrorMsg('')} className="text-red-400 hover:text-red-600 ml-2">✕</button>
+          <span>{error}</span>
+          <button onClick={() => setError('')} className="text-red-400 hover:text-red-600 ml-2">✕</button>
         </div>
       )}
       <div className="flex gap-3 mb-4">

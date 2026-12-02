@@ -6,6 +6,7 @@ import { Bell, Loader2 } from 'lucide-react';
 export default function NotificationsPage() {
   const [notifications, setNotifications] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [typeFilter, setTypeFilter] = useState('');
   const [search, setSearch] = useState('');
   const [count, setCount] = useState(0);
@@ -13,13 +14,19 @@ export default function NotificationsPage() {
 
   const load = async () => {
     setLoading(true);
+    setError('');
     const params = new URLSearchParams();
     if (typeFilter) params.set('type', typeFilter);
     if (search) params.set('search', search);
     params.set('page', String(page));
     const data = await api.getAdminNotifications(`?${params}`);
-    setNotifications(data.results || []);
-    setCount(data.count || 0);
+    if (data?.error) {
+      setError(data.error);
+      setNotifications([]);
+    } else {
+      setNotifications(Array.isArray(data) ? data : data.results || []);
+      setCount(data.count || 0);
+    }
     setLoading(false);
   };
 
@@ -51,7 +58,13 @@ export default function NotificationsPage() {
         </select>
       </div>
 
-      <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden">
+      {error && (
+        <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm flex justify-between items-center">
+          <span>{error}</span>
+          <button onClick={() => setError('')} className="text-red-400 hover:text-red-600 ml-2">✕</button>
+        </div>
+      )}
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
         <table className="w-full text-sm">
           <thead className="bg-gray-50">
             <tr>

@@ -6,6 +6,7 @@ import { FileText, Loader2 } from 'lucide-react';
 export default function AuditLogsPage() {
   const [logs, setLogs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [actionFilter, setActionFilter] = useState('');
   const [entityFilter, setEntityFilter] = useState('');
   const [count, setCount] = useState(0);
@@ -14,13 +15,19 @@ export default function AuditLogsPage() {
 
   const load = async () => {
     setLoading(true);
+    setError('');
     const params = new URLSearchParams();
     if (actionFilter) params.set('action', actionFilter);
     if (entityFilter) params.set('entity_type', entityFilter);
     params.set('page', String(page));
     const data = await api.getAdminAuditLogs(`?${params}`);
-    setLogs(data.results || []);
-    setCount(data.count || 0);
+    if (data?.error) {
+      setError(data.error);
+      setLogs([]);
+    } else {
+      setLogs(Array.isArray(data) ? data : data.results || []);
+      setCount(data.count || 0);
+    }
     setLoading(false);
   };
 
@@ -57,6 +64,12 @@ export default function AuditLogsPage() {
         </select>
       </div>
 
+      {error && (
+        <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm flex justify-between items-center">
+          <span>{error}</span>
+          <button onClick={() => setError('')} className="text-red-400 hover:text-red-600 ml-2">✕</button>
+        </div>
+      )}
       <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden">
         <table className="w-full text-sm">
           <thead className="bg-gray-50">

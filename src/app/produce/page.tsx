@@ -15,6 +15,7 @@ const STATUS_COLORS: Record<string, string> = {
 export default function ProducePage() {
   const [listings, setListings] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -22,13 +23,19 @@ export default function ProducePage() {
 
   const load = async () => {
     setLoading(true);
+    setError('');
     const params = new URLSearchParams();
     if (statusFilter) params.set('status', statusFilter);
     if (search) params.set('search', search);
     params.set('page', String(page));
     const data = await api.getAdminProduce(`?${params}`);
-    setListings(data.results || []);
-    setCount(data.count || 0);
+    if (data?.error) {
+      setError(data.error);
+      setListings([]);
+    } else {
+      setListings(Array.isArray(data) ? data : data.results || []);
+      setCount(data.count || 0);
+    }
     setLoading(false);
   };
 
@@ -55,7 +62,13 @@ export default function ProducePage() {
         </select>
       </div>
 
-      <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden">
+      {error && (
+        <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm flex justify-between items-center">
+          <span>{error}</span>
+          <button onClick={() => setError('')} className="text-red-400 hover:text-red-600 ml-2">✕</button>
+        </div>
+      )}
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
         <table className="w-full text-sm">
           <thead className="bg-gray-50">
             <tr>

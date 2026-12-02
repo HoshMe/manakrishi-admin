@@ -35,8 +35,17 @@ export default function DispatchPage() {
     if (sf) params.set('status', sf);
     const res = await api.getAdminDispatchDelivery(`?${params}`);
     setLoading(false);
-    if (res.results !== undefined) { setData(res.results); setCount(res.count || 0); }
-    else if (res.error) setError(res.error);
+    if (res?.error) {
+      setError(res.error);
+      setData([]);
+      setCount(0);
+    } else if (res.results !== undefined) {
+      setData(res.results);
+      setCount(res.count || 0);
+    } else {
+      setData([]);
+      setCount(0);
+    }
   }
 
   useEffect(() => { load(tab, search, statusFilter, page); }, [tab, search, statusFilter, page]);

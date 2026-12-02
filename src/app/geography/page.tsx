@@ -10,6 +10,7 @@ export default function GeographyPage() {
   const [mandals, setMandals] = useState<any[]>([]);
   const [villages, setVillages] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState<any>({});
   const [saving, setSaving] = useState(false);
@@ -19,11 +20,29 @@ export default function GeographyPage() {
 
   const loadTab = async () => {
     setLoading(true);
+    setError('');
     setSearch('');
-    if (tab === 'states') setStates(await api.getAdminStates());
-    else if (tab === 'districts') setDistricts(await api.getAdminDistricts());
-    else if (tab === 'mandals') setMandals(await api.getAdminMandals());
-    else setVillages(await api.getAdminVillages());
+    try {
+      if (tab === 'states') {
+        const d = await api.getAdminStates();
+        if (d?.error) setError(d.error);
+        else setStates(Array.isArray(d) ? d : []);
+      } else if (tab === 'districts') {
+        const d = await api.getAdminDistricts();
+        if (d?.error) setError(d.error);
+        else setDistricts(Array.isArray(d) ? d : []);
+      } else if (tab === 'mandals') {
+        const d = await api.getAdminMandals();
+        if (d?.error) setError(d.error);
+        else setMandals(Array.isArray(d) ? d : []);
+      } else {
+        const d = await api.getAdminVillages();
+        if (d?.error) setError(d.error);
+        else setVillages(Array.isArray(d) ? d : []);
+      }
+    } catch (e) {
+      setError('Network error');
+    }
     setLoading(false);
   };
 
@@ -107,7 +126,17 @@ export default function GeographyPage() {
         ))}
       </div>
 
-      <input type="text" placeholder={`Search ${tab}...`} value={search} onChange={e => setSearch(e.target.value)}
+      {error && (
+        <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm flex justify-between items-center">
+          <span>{error}</span>
+          <button onClick={() => setError('')} className="text-red-400 hover:text-red-600 ml-2">✕</button>
+        </div>
+      )}
+      <input
+        type="text"
+        placeholder="Search by state, district, mandal, village..."
+        value={search}
+        onChange={e => setSearch(e.target.value)}
         className="w-full px-4 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-green-500 mb-4" />
 
       {renderTable()}

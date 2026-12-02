@@ -7,9 +7,21 @@ export default function LeadPartnersPage() {
   const [search, setSearch] = useState('');
   const [district, setDistrict] = useState('all');
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    api.getUsers('dealer').then((data) => { setDealers(data.results || data || []); setLoading(false); });
+    api.getUsers('dealer').then((data) => {
+      if (data?.error) {
+        setError(data.error);
+        setDealers([]);
+      } else {
+        setDealers(Array.isArray(data) ? data : data.results || []);
+      }
+      setLoading(false);
+    }).catch(e => {
+      setError('Network error');
+      setLoading(false);
+    });
   }, []);
 
   const districts = useMemo(() => {
@@ -38,6 +50,12 @@ export default function LeadPartnersPage() {
         <span className="text-sm text-gray-500">{filtered.length} dealers</span>
       </div>
 
+      {error && (
+        <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm flex justify-between items-center">
+          <span>{error}</span>
+          <button onClick={() => setError('')} className="text-red-400 hover:text-red-600 ml-2">✕</button>
+        </div>
+      )}
       <div className="flex gap-3 mb-4">
         <input
           type="text"

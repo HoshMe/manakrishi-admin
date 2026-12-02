@@ -47,8 +47,17 @@ export default function InventoryPage() {
     if (mt) params.set('movement_type', mt);
     const res = await api.getAdminInventoryLots(`?${params}`);
     setLoading(false);
-    if (res.results !== undefined) { setData(res.results); setCount(res.count || 0); }
-    else if (res.error) setError(res.error);
+    if (res?.error) {
+      setError(res.error);
+      setData([]);
+      setCount(0);
+    } else if (res.results !== undefined) {
+      setData(res.results);
+      setCount(res.count || 0);
+    } else {
+      setData([]);
+      setCount(0);
+    }
   }
 
   useEffect(() => { load(tab, search, statusFilter, movementType, page); }, [tab, search, statusFilter, movementType, page]);

@@ -41,6 +41,7 @@ export default function RegistrationsPage() {
   const [roleFilter, setRoleFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('submitted');
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [actioning, setActioning] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [actionModal, setActionModal] = useState<{ reg: Registration; action: string } | null>(null);
@@ -52,11 +53,17 @@ export default function RegistrationsPage() {
 
   const fetchRegistrations = async () => {
     setLoading(true);
+    setError('');
     const params = new URLSearchParams();
     if (roleFilter !== 'all') params.set('role', roleFilter);
     if (statusFilter) params.set('status', statusFilter);
     const data = await apiClient.get(`/v2/auth/admin/registrations/?${params}`);
-    setRegistrations(Array.isArray(data) ? data : []);
+    if (data?.error) {
+      setError(data.error);
+      setRegistrations([]);
+    } else {
+      setRegistrations(Array.isArray(data) ? data : []);
+    }
     setLoading(false);
   };
 
@@ -97,6 +104,12 @@ export default function RegistrationsPage() {
         <span className="ml-auto text-sm text-gray-500">{filtered.length} records</span>
       </div>
 
+      {error && (
+        <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm flex justify-between items-center">
+          <span>{error}</span>
+          <button onClick={() => setError('')} className="text-red-400 hover:text-red-600 ml-2">✕</button>
+        </div>
+      )}
       <div className="flex flex-wrap gap-3 mb-4">
         <input type="text" placeholder="Search by name or phone..." value={search}
           onChange={e => setSearch(e.target.value)}

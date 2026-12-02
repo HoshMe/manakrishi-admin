@@ -25,11 +25,16 @@ export default function DealerNetworkPage() {
     if (sf) params.set('status', sf);
     const res = await api.getAdminDealerNetwork(`?${params}`);
     setLoading(false);
-    if (res.results !== undefined) {
+    if (res?.error) {
+      setError(res.error);
+      setData([]);
+      setCount(0);
+    } else if (res.results !== undefined) {
       setData(res.results);
       setCount(res.count || 0);
-    } else if (res.error) {
-      setError(res.error);
+    } else {
+      setData([]);
+      setCount(0);
     }
   }
 

@@ -10,16 +10,26 @@ export default function DashboardPage() {
   const [dash, setDash] = useState<any>(null);
   const [trends, setTrends] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     Promise.all([api.getAdminDashboard(), api.getAdminDashboardTrends(30)])
-      .then(([d, t]) => { setDash(d); setTrends(t); })
+      .then(([d, t]) => {
+        if (d?.error) { setError(d.error); setDash(null); }
+        else { setDash(d); }
+        if (t?.error) { setError(t.error); setTrends(null); }
+        else { setTrends(t); }
+      })
+      .catch(e => setError('Network error'))
       .finally(() => setLoading(false));
   }, []);
 
-  if (loading) return (
+  if (error) return (
     <div className="flex items-center justify-center h-64">
-      <Loader2 className="w-8 h-8 animate-spin text-green-600" />
+      <div className="text-center">
+        <p className="text-red-600 font-medium mb-2">Failed to load dashboard</p>
+        <p className="text-sm text-gray-500">{error}</p>
+      </div>
     </div>
   );
 

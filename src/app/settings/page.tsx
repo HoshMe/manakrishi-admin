@@ -23,6 +23,7 @@ export default function SettingsPage() {
   const [pricing, setPricing] = useState<Record<string, number>>({});
   const [edited, setEdited] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [generalSettings, setGeneralSettings] = useState<Record<string, string>>({});
@@ -34,7 +35,11 @@ export default function SettingsPage() {
 
   const fetchGeneralSettings = async () => {
     const data = await api.getAdminSettings();
-    if (!data.error) {
+    if (data?.error) {
+      setError(data.error);
+      setGeneralSettings({});
+      setEditedGeneral({});
+    } else {
       setGeneralSettings(data);
       setEditedGeneral(data);
     }
@@ -53,8 +58,13 @@ export default function SettingsPage() {
 
   const fetchPricing = async () => {
     setLoading(true);
+    setError('');
     const data = await api.getServicePricing();
-    if (!data.error) {
+    if (data?.error) {
+      setError(data.error);
+      setPricing({});
+      setEdited({});
+    } else {
       setPricing(data);
       setEdited(data);
     }
@@ -79,7 +89,13 @@ export default function SettingsPage() {
       <h1 className="text-2xl font-bold text-gray-900 mb-6">Settings</h1>
 
       {/* Service Pricing */}
-      <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 mb-6">
+      {error && (
+        <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm flex justify-between items-center">
+          <span>{error}</span>
+          <button onClick={() => setError('')} className="text-red-400 hover:text-red-600 ml-2">✕</button>
+        </div>
+      )}
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
         <div className="flex items-center justify-between mb-6">
           <div>
             <h2 className="text-lg font-semibold text-gray-900">Service Pricing</h2>

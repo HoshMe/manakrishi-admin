@@ -6,9 +6,21 @@ export default function PaymentsPage() {
   const [payments, setPayments] = useState<any[]>([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    api.getPayments().then((data) => { setPayments(data.results || data || []); setLoading(false); });
+    api.getPayments().then((data) => {
+      if (data?.error) {
+        setError(data.error);
+        setPayments([]);
+      } else {
+        setPayments(Array.isArray(data) ? data : data.results || []);
+      }
+      setLoading(false);
+    }).catch(e => {
+      setError('Network error');
+      setLoading(false);
+    });
   }, []);
 
   const filtered = payments.filter(p => {
@@ -30,6 +42,12 @@ export default function PaymentsPage() {
         <span className="text-sm text-gray-500">{filtered.length} records</span>
       </div>
 
+      {error && (
+        <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm flex justify-between items-center">
+          <span>{error}</span>
+          <button onClick={() => setError('')} className="text-red-400 hover:text-red-600 ml-2">✕</button>
+        </div>
+      )}
       <div className="flex gap-3 mb-4">
         <input
           type="text"

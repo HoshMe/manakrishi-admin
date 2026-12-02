@@ -52,6 +52,7 @@ export default function KYCPage() {
   const [trainingApps, setTrainingApps] = useState<TrainingApp[]>([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [reviewing, setReviewing] = useState<number | null>(null);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [rejectModal, setRejectModal] = useState<{ type: 'kyc' | 'training'; id: number; action: string } | null>(null);
@@ -61,14 +62,19 @@ export default function KYCPage() {
 
   const fetchAll = async () => {
     setLoading(true);
+    setError('');
     try {
       const [kycData, trainingData] = await Promise.all([
         apiClient.get('/auth/kyc/pending/'),
         apiClient.get('/auth/training/admin/'),
       ]);
-      setUsers(kycData || []);
-      setTrainingApps(trainingData || []);
-    } catch (e) {}
+      if (kycData?.error) setError(kycData.error);
+      else setUsers(Array.isArray(kycData) ? kycData : []);
+      if (trainingData?.error) setError(trainingData.error);
+      else setTrainingApps(Array.isArray(trainingData) ? trainingData : []);
+    } catch (e) {
+      setError('Network error');
+    }
     setLoading(false);
   };
 
@@ -141,7 +147,12 @@ export default function KYCPage() {
         <h1 className="text-2xl font-bold text-gray-800">KYC & Training</h1>
       </div>
 
-      {/* Tabs */}
+      {error && (
+        <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm flex justify-between items-center">
+          <span>{error}</span>
+          <button onClick={() => setError('')} className="text-red-400 hover:text-red-600 ml-2">✕</button>
+        </div>
+      )}
       <div className="flex gap-2 mb-4">
         <button
           onClick={() => setTab('kyc')}

@@ -4,12 +4,15 @@ const API_KEY = process.env.NEXT_PUBLIC_API_KEY || '';
 async function safeJson(res: Response): Promise<any> {
   const ct = res.headers.get('content-type') || '';
   if (!ct.includes('application/json')) {
-    return { error: `Unexpected response (HTTP ${res.status})`, results: [] };
+    return { error: `HTTP ${res.status}`, status: res.status };
   }
   try {
-    return await res.json();
+    const data = await res.json();
+    if (!res.ok && data.error) return { error: data.error, status: res.status };
+    if (!res.ok) return { error: `HTTP ${res.status}`, status: res.status };
+    return data;
   } catch {
-    return { error: `Invalid JSON (HTTP ${res.status})`, results: [] };
+    return { error: `Invalid JSON (HTTP ${res.status})`, status: res.status };
   }
 }
 
@@ -171,8 +174,8 @@ class AdminApi {
     });
   }
   // Phase 09 — Fulfillment & Dispatch Admin
-  getAdminOrders(params = '') { return this.request(`/v2/admin/orders/${params}`); }
-  getAdminOrderDetail(id: number) { return this.request(`/v2/admin/orders/${id}/`); }
+  getAdminOrders(params = '') { return this.request(`/admin/product-orders/${params}`); }
+  getAdminOrderDetail(id: number) { return this.request(`/admin/product-orders/${id}/`); }
 
   // Phase 08 — Buyer Marketplace Admin
   getBuyers(status = '') { return this.request(`/v2/buyer/admin/buyers/${status ? `?status=${status}` : ''}`); }

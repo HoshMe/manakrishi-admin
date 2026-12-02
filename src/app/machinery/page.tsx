@@ -24,6 +24,7 @@ const AVAIL_COLORS: Record<string, string> = {
 export default function MachineryPage() {
   const [machines, setMachines] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [typeFilter, setTypeFilter] = useState('');
   const [activeFilter, setActiveFilter] = useState('');
   const [search, setSearch] = useState('');
@@ -31,11 +32,20 @@ export default function MachineryPage() {
 
   const load = () => {
     setLoading(true);
+    setError('');
     const params = new URLSearchParams();
     if (typeFilter) params.set('machine_type', typeFilter);
     if (activeFilter) params.set('is_active', activeFilter);
     api.get(`/bookings/admin/machines/?${params}`).then((d) => {
-      setMachines(Array.isArray(d) ? d : []);
+      if (d?.error) {
+        setError(d.error);
+        setMachines([]);
+      } else {
+        setMachines(Array.isArray(d) ? d : []);
+      }
+      setLoading(false);
+    }).catch(e => {
+      setError('Network error');
       setLoading(false);
     });
   };
@@ -69,7 +79,12 @@ export default function MachineryPage() {
         <span className="ml-auto text-sm text-gray-500">{filtered.length} machines</span>
       </div>
 
-      {/* Filters */}
+      {error && (
+        <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm flex justify-between items-center">
+          <span>{error}</span>
+          <button onClick={() => setError('')} className="text-red-400 hover:text-red-600 ml-2">✕</button>
+        </div>
+      )}
       <div className="flex gap-3 mb-5 flex-wrap">
         <input
           type="text"

@@ -34,17 +34,25 @@ interface Order {
 export default function OrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [selected, setSelected] = useState<any>(null);
   const [detailLoading, setDetailLoading] = useState(false);
 
   const load = async () => {
     setLoading(true);
+    setError('');
     try {
       const params = statusFilter ? `?status=${statusFilter}` : '';
       const data = await api.getAdminOrders(params) as any;
-      setOrders(data.results || []);
-    } catch {
+      if (data?.error) {
+        setError(data.error);
+        setOrders([]);
+      } else {
+        setOrders(Array.isArray(data) ? data : data.results || []);
+      }
+    } catch (e) {
+      setError('Network error');
       setOrders([]);
     } finally {
       setLoading(false);
@@ -84,6 +92,12 @@ export default function OrdersPage() {
         ))}
       </div>
 
+      {error && (
+        <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm flex justify-between items-center">
+          <span>{error}</span>
+          <button onClick={() => setError('')} className="text-red-400 hover:text-red-600 ml-2">✕</button>
+        </div>
+      )}
       {loading ? (
         <div className="text-center py-12 text-gray-500">Loading...</div>
       ) : (

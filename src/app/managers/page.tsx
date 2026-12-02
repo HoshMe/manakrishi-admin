@@ -7,9 +7,21 @@ export default function ManagersPage() {
   const [search, setSearch] = useState('');
   const [district, setDistrict] = useState('all');
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    api.getUsers('manager').then((data) => { setManagers(data.results || data || []); setLoading(false); });
+    api.getUsers('manager').then((data) => {
+      if (data?.error) {
+        setError(data.error);
+        setManagers([]);
+      } else {
+        setManagers(Array.isArray(data) ? data : data.results || []);
+      }
+      setLoading(false);
+    }).catch(e => {
+      setError('Network error');
+      setLoading(false);
+    });
   }, []);
 
   const districts = useMemo(() => {
@@ -56,7 +68,13 @@ export default function ManagersPage() {
         <span className="text-sm text-gray-500">{filtered.length} managers across {grouped.length} district{grouped.length !== 1 ? 's' : ''}</span>
       </div>
 
-      <div className="flex gap-3 mb-6">
+      {error && (
+        <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm flex justify-between items-center">
+          <span>{error}</span>
+          <button onClick={() => setError('')} className="text-red-400 hover:text-red-600 ml-2">✕</button>
+        </div>
+      )}
+      <div className="flex gap-3 mb-4">
         <input
           type="text"
           placeholder="Search by name, phone, district..."

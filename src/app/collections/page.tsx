@@ -17,6 +17,7 @@ export default function CollectionsPage() {
   const [collections, setCollections] = useState<any[]>([]);
   const [fpos, setFpos] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [search, setSearch] = useState('');
   const [count, setCount] = useState(0);
@@ -26,17 +27,28 @@ export default function CollectionsPage() {
 
   const loadData = async () => {
     setLoading(true);
+    setError('');
     if (tab === 'collections') {
       const params = new URLSearchParams();
       if (statusFilter) params.set('status', statusFilter);
       if (search) params.set('search', search);
       params.set('page', String(page));
       const data = await api.getAdminCollections(`?${params}`);
-      setCollections(data.results || []);
-      setCount(data.count || 0);
+      if (data?.error) {
+        setError(data.error);
+        setCollections([]);
+      } else {
+        setCollections(Array.isArray(data) ? data : data.results || []);
+        setCount(data.count || 0);
+      }
     } else {
       const data = await api.getAdminFPOs();
-      setFpos(Array.isArray(data) ? data : []);
+      if (data?.error) {
+        setError(data.error);
+        setFpos([]);
+      } else {
+        setFpos(Array.isArray(data) ? data : []);
+      }
     }
     setLoading(false);
   };
@@ -57,6 +69,12 @@ export default function CollectionsPage() {
         ))}
       </div>
 
+      {error && (
+        <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm flex justify-between items-center">
+          <span>{error}</span>
+          <button onClick={() => setError('')} className="text-red-400 hover:text-red-600 ml-2">✕</button>
+        </div>
+      )}
       {tab === 'collections' && (
         <>
           <div className="flex gap-3 mb-4 flex-wrap">
