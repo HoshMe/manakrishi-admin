@@ -25,9 +25,14 @@ class AdminApi {
   }
 
   getToken(): string | null {
-    if (this.token) return this.token;
-    if (typeof window !== 'undefined') return localStorage.getItem('admin_token');
-    return null;
+    if (typeof window !== 'undefined') {
+      const stored = localStorage.getItem('admin_token');
+      if (stored) {
+        this.token = stored;
+        return stored;
+      }
+    }
+    return this.token;
   }
 
   clearToken() {

@@ -2,6 +2,7 @@
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import Sidebar from './Sidebar';
+import { api } from '@/lib/api';
 
 export default function LayoutWrapper({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -11,12 +12,15 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
 
   useEffect(() => {
     const token = localStorage.getItem('admin_token');
+    if (token) {
+      api.setToken(token);
+    }
     if (!token && !isLoginPage) {
       router.replace('/login');
     } else {
       setChecked(true);
     }
-  }, [pathname]);
+  }, [pathname, isLoginPage, router]);
 
   if (!checked && !isLoginPage) return null;
 
